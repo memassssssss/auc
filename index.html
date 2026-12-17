@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Аукцион арта | MemASS</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="demoBanner" class="demo-banner hidden">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" y1="8" x2="12" y2="12"></line>
+      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </svg>
+    <span>Локальный демо-режим: ставки видны только в этом браузере. Подключи Firebase в app.js перед публикацией.</span>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge" id="artistName">MemASS</span>
+      <span class="lot-code" id="lotCode">LOT</span>
+    </div>
+    <div class="status-pill" id="statusPill">
+      <span class="status-dot"></span>
+      <span id="statusText">Загрузка...</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="art-column">
+      <div class="art-frame" id="artFrame">
+        <img id="artImage" src="" alt="Превью арта на аукцион" draggable="false">
+        <div class="watermark-layer" id="watermarkLayer" aria-hidden="true"></div>
+        <div class="art-shield" aria-hidden="true"></div>
+      </div>
+
+      <div class="lot-notes">
+        <div class="lot-heading">
+          <h1 id="lotTitle">Название лота</h1>
+          <p id="lotDescription">Описание арта и комплектации.</p>
+        </div>
+
+        <div class="rules-strip">
+          <div class="rule-chip chip-lavender">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span id="antiSnipeText">Антиснайпер: +5 мин</span>
+          </div>
+          <div class="rule-chip chip-mint">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+            <span id="paymentSummary">100% предоплата (24ч)</span>
+          </div>
+          <div class="rule-chip chip-peach">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span>Отмена ставки запрещена</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bid-column">
+      <div class="panel panel-stats">
+        <div class="stat-main">
+          <span class="label" id="currentPriceLabel">Текущая ставка</span>
+          <div class="price-row">
+            <strong class="price-big" id="currentPrice">0 ₽</strong>
+            <span class="leader-tag" id="currentLeader">Ставок пока нет</span>
+          </div>
+        </div>
+
+        <div class="timer-block">
+          <span class="label">До окончания</span>
+          <div class="timer-value" id="countdownTimer">--:--:--</div>
+          <span class="snipe-notice hidden" id="snipeNotice">Время продлено антиснайпером</span>
+        </div>
+
+        <div class="meta-prices">
+          <div class="meta-item">
+            <span class="label">Старт (SB)</span>
+            <strong id="sbValue">0 ₽</strong>
+          </div>
+          <div class="meta-item">
+            <span class="label">Мин. шаг (MI)</span>
+            <strong id="miValue">0 ₽</strong>
+          </div>
+          <div class="meta-item">
+            <span class="label">Автовыкуп (AB)</span>
+            <strong id="abValue">0 ₽</strong>
+          </div>
+        </div>
+      </div>
+
+      <form class="panel panel-form" id="bidForm" novalidate>
+        <h2>Сделать ставку</h2>
+
+        <div class="field-group">
+          <label for="contactPlatform">Куда писать в случае победы</label>
+          <div class="contact-row">
+            <select id="contactPlatform" aria-label="Площадка для связи">
+              <option value="telegram">Telegram</option>
+              <option value="x">X / Twitter</option>
+              <option value="discord">Discord</option>
+            </select>
+            <input
+              type="text"
+              id="contactInput"
+              placeholder="@username"
+              autocomplete="off"
+              maxlength="64"
+              required
+            >
+          </div>
+          <p class="field-hint" id="contactHint">Только реальный юзернейм латиницей. Ссылки вроде t.me/name очистятся автоматически.</p>
+        </div>
+
+        <div class="field-group">
+          <label for="bidAmount">Сумма ставки (<span id="currencyLabel">₽</span>)</label>
+          <div class="amount-row">
+            <input
+              type="text"
+              inputmode="numeric"
+              id="bidAmount"
+              placeholder="0"
+              autocomplete="off"
+              maxlength="7"
+              required
+            >
+            <button type="button" class="btn-soft" id="btnMinStep">+ шаг</button>
+            <button type="button" class="btn-soft" id="btnDoubleStep">+2 шага</button>
+          </div>
+          <p class="field-hint" id="minBidHint">Минимум сейчас: 0 ₽</p>
+        </div>
+
+        <div class="error-box hidden" id="formError" role="alert"></div>
+
+        <div class="action-row">
+          <button type="submit" class="btn-primary" id="submitBidBtn">
+            Поставить ставку
+          </button>
+          <button type="button" class="btn-ab" id="abQuickBtn">
+            Автовыкуп
+          </button>
+        </div>
+        <p class="cooldown-hint hidden" id="cooldownHint"></p>
+      </form>
+
+      <div class="panel panel-history">
+        <div class="history-head">
+          <h2>История ставок</h2>
+          <span class="bid-count" id="bidCount">0</span>
+        </div>
+        <ul class="history-list" id="historyList">
+          <li class="history-empty">Пока тихо. Будь первым.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h3 id="modalTitle">Проверь ставку перед отправкой</h3>
+
+      <div class="modal-summary">
+        <div class="summary-line">
+          <span>Твоя ставка:</span>
+          <strong id="modalAmount">0 ₽</strong>
+        </div>
+        <div class="summary-line">
+          <span>Контакт:</span>
+          <strong id="modalContact">@user</strong>
+        </div>
+        <div class="summary-line">
+          <span>Оплата:</span>
+          <strong id="modalPayment">100% предоплата</strong>
+        </div>
+      </div>
+
+      <div class="warning-box hidden" id="modalWarning"></div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="confirmCheckbox">
+        <span>Я подтверждаю ставку, понимаю, что её нельзя отменить, и смогу оплатить в течение 24 часов после победы.</span>
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="modalCancelBtn">Отмена</button>
+        <button type="button" class="btn-primary" id="modalConfirmBtn" disabled>Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
